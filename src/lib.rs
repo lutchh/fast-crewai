@@ -883,6 +883,22 @@ impl RustTaskExecutor {
     }
 }
 
+/// Turn free text into an FTS5 query that matches its words literally.
+///
+/// Each whitespace-separated term becomes an FTS5 string (wrapped in double
+/// quotes, with embedded quotes doubled), and the terms are joined with
+/// spaces, so every term must match. Characters such as `'`, `"`, `-`, `:`
+/// or `?` and the words AND, OR, NOT and NEAR are then searched for as text
+/// instead of being parsed as query syntax. Returns an empty string when the
+/// query has no terms.
+fn fts5_literal_query(query: &str) -> String {
+    query
+        .split_whitespace()
+        .map(|term| format!("\"{}\"", term.replace('"', "\"\"")))
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 /// A high-performance SQLite wrapper with FTS5 support
 #[pyclass]
 pub struct RustSQLiteWrapper {
@@ -1020,6 +1036,17 @@ impl RustSQLiteWrapper {
             ))
         })?;
 
+        // Quote each term so FTS5 matches the user's words literally instead
+        // of parsing punctuation and AND/OR/NOT/NEAR as query syntax.
+        let fts_query = fts5_literal_query(query);
+        if fts_query.is_empty() {
+            // FTS5 cannot match an empty query; let the caller fall back as
+            // it did before.
+            return Err(PyErr::new::<pyo3::exceptions::PyValueError, _>(
+                "search query has no terms",
+            ));
+        }
+
         // Use FTS5 MATCH for full-text search with BM25 ranking
         let mut stmt = conn.prepare(
             "SELECT m.id, m.task_description, m.metadata, m.datetime, m.score,
@@ -1036,7 +1063,7 @@ impl RustSQLiteWrapper {
             ))
         })?;
 
-        let rows = stmt.query_map(rusqlite::params![query, limit as i64], |row| {
+        let rows = stmt.query_map(rusqlite::params![fts_query, limit as i64], |row| {
             let mut map = HashMap::new();
             map.insert("id".to_string(), row.get::<_, i64>(0)?.to_string());
             map.insert("task_description".to_string(), row.get::<_, String>(1)?);
@@ -1313,4 +1340,35 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<RustTaskExecutor>()?;
     m.add_class::<RustSQLiteWrapper>()?;
     Ok(())
+}
+
+#[cfg(test)]
+mod fts5_query_tests {
+    use super::fts5_literal_query;
+
+    #[test]
+    fn quotes_each_term() {
+        assert_eq!(
+            fts5_literal_query("deploy billing"),
+            "\"deploy\" \"billing\""
+        );
+    }
+
+    #[test]
+    fn doubles_embedded_quotes() {
+        assert_eq!(fts5_literal_query("say \"hi"), "\"say\" \"\"\"hi\"");
+    }
+
+    #[test]
+    fn keeps_operators_and_punctuation_inside_strings() {
+        assert_eq!(
+            fts5_literal_query("what's next? user-id a:b NOT"),
+            "\"what's\" \"next?\" \"user-id\" \"a:b\" \"NOT\""
+        );
+    }
+
+    #[test]
+    fn blank_query_has_no_terms() {
+        assert_eq!(fts5_literal_query("   "), "");
+    }
 }

@@ -21,6 +21,19 @@ def is_acceleration_available() -> bool:
     return HAS_ACCELERATION_IMPLEMENTATION
 
 
+def is_rust_available() -> bool:
+    """
+    Check whether the compiled Rust extension (``fast_crewai._core``) imported.
+
+    Same answer as :func:`is_acceleration_available`; this name is the one the
+    test suite uses to decide whether Rust-path tests can run.
+
+    Returns:
+        True if the Rust extension is importable, False otherwise
+    """
+    return HAS_ACCELERATION_IMPLEMENTATION
+
+
 def get_acceleration_status() -> dict:
     """
     Get detailed status information about Rust components.

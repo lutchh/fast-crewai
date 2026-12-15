@@ -81,6 +81,7 @@ from .utils import (  # noqa: E402
     get_environment_info,
     get_performance_improvements,
     is_acceleration_available,
+    is_rust_available,
 )
 
 __all__ = [
@@ -92,6 +93,7 @@ __all__ = [
     "RustSerializer",
     "AcceleratedSQLiteWrapper",
     "is_acceleration_available",
+    "is_rust_available",
     "get_acceleration_status",
     "configure_accelerated_components",
     "get_performance_improvements",

@@ -147,3 +147,12 @@ class TestEnvironmentInfo:
 
 if __name__ == "__main__":
     pytest.main([__file__])
+
+
+def test_extension_check_helper_is_public():
+    """conftest.py uses this helper to decide whether to skip Rust-path tests."""
+    import fast_crewai
+    from fast_crewai import is_rust_available
+
+    assert "is_rust_available" in fast_crewai.__all__
+    assert is_rust_available() is fast_crewai.HAS_ACCELERATION_IMPLEMENTATION
