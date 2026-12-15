@@ -29,6 +29,7 @@ _MESSAGES = st.fixed_dictionaries(
         "timestamp": _TIMESTAMPS,
     }
 )
+# Single ASCII words avoid FTS5 query syntax; diacritic folding is tracked in #27.
 _WORD = st.text(alphabet="abcdefghijklmnopqrstuvwxyz", min_size=1, max_size=12)
 _MEMORY_TEXT = st.lists(_WORD, min_size=1, max_size=8).map(" ".join)
 _MEMORY_LISTS = st.lists(_MEMORY_TEXT, max_size=20)
@@ -145,10 +146,6 @@ def test_get_all_memories_parity(tmp_path: Path, texts: list[str]) -> None:
     assert python_rows == native_rows
 
 
-@pytest.mark.xfail(
-    reason="Known partial-word divergence between Python LIKE and Rust FTS5 (#25)",
-    strict=True,
-)
 @_DATABASE_SETTINGS
 @given(texts=_MEMORY_LISTS, query=_WORD)
 @example(texts=["aa"], query="a")

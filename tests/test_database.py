@@ -42,6 +42,16 @@ def test_python_search_still_matches_substrings(tmp_path):
     ]
 
 
+def test_python_search_matches_whole_tokens(tmp_path):
+    db = AcceleratedSQLiteWrapper(str(tmp_path / "tokens.db"), use_rust=False)
+    for index, text in enumerate(["aa", "ba", "a", "alpha a beta"]):
+        db.save_memory(text, {}, f"2026-01-01T00:00:{index:02d}", 1.0)
+
+    results = db.search_memories_fts("a")
+
+    assert _descriptions(results) == ["a", "alpha a beta"]
+
+
 # The type of "id" must not depend on whether the Rust extension is used.
 # (The ids avoid the word "rust": conftest.py would otherwise mark these tests
 # rust_required and skip them.)

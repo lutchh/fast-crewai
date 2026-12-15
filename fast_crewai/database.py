@@ -9,6 +9,7 @@ import json
 import logging
 import os
 import pathlib
+import re
 import sqlite3
 from typing import Any, Dict, List, Optional, Union
 
@@ -87,6 +88,11 @@ def _parse_id(value: Any) -> Optional[int]:
     if value is None:
         return None
     return int(value)
+
+
+def _sqlite_regexp(pattern: str, value: Any) -> bool:
+    """Evaluate a regular expression for SQLite's REGEXP operator."""
+    return re.search(pattern, value or "", flags=re.IGNORECASE) is not None
 
 
 class AcceleratedSQLiteWrapper:
@@ -207,6 +213,7 @@ class AcceleratedSQLiteWrapper:
         try:
             with sqlite3.connect(self.db_path) as conn:
                 conn.row_factory = sqlite3.Row  # Enable column access by name
+                conn.create_function("regexp", 2, _sqlite_regexp)
                 cursor = conn.cursor()
                 if params:
                     cursor.execute(query, params)
@@ -358,7 +365,8 @@ class AcceleratedSQLiteWrapper:
         Search memories using FTS5 full-text search (Rust only).
 
         This method uses SQLite FTS5 with BM25 ranking for fast, relevance-ranked
-        full-text search. Falls back to simple LIKE queries in Python.
+        full-text search. Single-word Python queries use token boundaries;
+        other Python queries use literal LIKE matching.
 
         Args:
             query: Search query string
@@ -396,23 +404,31 @@ class AcceleratedSQLiteWrapper:
             return self._python_search_memories(query, limit)
 
     def _python_search_memories(self, query: str, limit: int = 10) -> List[Dict[str, Any]]:
-        """Python implementation of search using LIKE queries."""
+        """Python implementation of token-aware and literal search."""
         # Validate and sanitize the limit parameter
         if not isinstance(limit, int):
             limit = 10
         limit = max(1, min(limit, MAX_QUERY_LIMIT))
 
-        search_query = """
+        if re.fullmatch(r"[^\W_]+", query):
+            # Match simple words at token boundaries, like FTS5. Underscores
+            # separate tokens rather than acting as token characters.
+            match_clause = "task_description REGEXP ? OR metadata REGEXP ?"
+            search_pattern = rf"(?<![^\W_]){re.escape(query)}(?![^\W_])"
+        else:
+            # Preserve literal substring matching for other queries: escape
+            # LIKE wildcards so "50%" or "user_id" are not treated as patterns.
+            match_clause = "task_description LIKE ? ESCAPE '\\' OR metadata LIKE ? ESCAPE '\\'"
+            escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            search_pattern = f"%{escaped}%"
+
+        search_query = f"""
             SELECT id, task_description, metadata, datetime, score
             FROM long_term_memories
-            WHERE task_description LIKE ? ESCAPE '\\' OR metadata LIKE ? ESCAPE '\\'
+            WHERE {match_clause}
             ORDER BY datetime DESC
             LIMIT ?
         """
-        # Match the query literally: escape LIKE wildcards (and the escape
-        # character itself) so "50%" or "user_id" are not treated as patterns.
-        escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-        search_pattern = f"%{escaped}%"
         rows = self._python_execute_query(search_query, (search_pattern, search_pattern, limit))
         parsed_results = []
         for row in rows:
