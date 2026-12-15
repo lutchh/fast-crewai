@@ -52,6 +52,25 @@ def test_python_search_matches_whole_tokens(tmp_path):
     assert _descriptions(results) == ["a", "alpha a beta"]
 
 
+@pytest.mark.parametrize(
+    ("text", "query"),
+    [
+        ("auth", "AUTH"),
+        ("café", "cafe"),
+        ("cafe", "café"),
+        ("CAFÉ", "cafe"),
+        ("cafe\u0301", "cafe"),
+    ],
+)
+def test_python_search_matches_fts_case_and_diacritics(tmp_path, text, query):
+    db = AcceleratedSQLiteWrapper(str(tmp_path / "unicode.db"), use_rust=False)
+    db.save_memory(text, {}, "2026-01-01T00:00:00", 1.0)
+
+    results = db.search_memories_fts(query)
+
+    assert _descriptions(results) == [text]
+
+
 # The type of "id" must not depend on whether the Rust extension is used.
 # (The ids avoid the word "rust": conftest.py would otherwise mark these tests
 # rust_required and skip them.)

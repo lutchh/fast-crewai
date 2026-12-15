@@ -29,8 +29,9 @@ _MESSAGES = st.fixed_dictionaries(
         "timestamp": _TIMESTAMPS,
     }
 )
-# Single ASCII words avoid FTS5 query syntax; diacritic folding is tracked in #27.
-_WORD = st.text(alphabet="abcdefghijklmnopqrstuvwxyz", min_size=1, max_size=12)
+# Single Latin-script words avoid FTS5 query syntax while exercising diacritic folding.
+_WORD_ALPHABET = "abcdefghijklmnopqrstuvwxyzäáàâéèêëíìîïóòôöúùûüçñ"
+_WORD = st.text(alphabet=_WORD_ALPHABET, min_size=1, max_size=12)
 _MEMORY_TEXT = st.lists(_WORD, min_size=1, max_size=8).map(" ".join)
 _MEMORY_LISTS = st.lists(_MEMORY_TEXT, max_size=20)
 _DATABASE_SETTINGS = settings(
@@ -149,6 +150,8 @@ def test_get_all_memories_parity(tmp_path: Path, texts: list[str]) -> None:
 @_DATABASE_SETTINGS
 @given(texts=_MEMORY_LISTS, query=_WORD)
 @example(texts=["aa"], query="a")
+@example(texts=["café"], query="cafe")
+@example(texts=["cafe"], query="café")
 def test_search_memories_parity(tmp_path: Path, texts: list[str], query: str) -> None:
     python_db, native_db = _make_database_pair(tmp_path)
     _save_memories(python_db, native_db, texts)

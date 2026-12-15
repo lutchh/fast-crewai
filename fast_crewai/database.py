@@ -11,6 +11,7 @@ import os
 import pathlib
 import re
 import sqlite3
+import unicodedata
 from typing import Any, Dict, List, Optional, Union
 
 from ._constants import HAS_ACCELERATION_IMPLEMENTATION
@@ -90,9 +91,17 @@ def _parse_id(value: Any) -> Optional[int]:
     return int(value)
 
 
+def _remove_diacritics(value: str) -> str:
+    """Remove combining marks to mirror FTS5 unicode61 diacritic folding."""
+    return "".join(
+        char for char in unicodedata.normalize("NFD", value) if unicodedata.category(char) != "Mn"
+    )
+
+
 def _sqlite_regexp(pattern: str, value: Any) -> bool:
     """Evaluate a regular expression for SQLite's REGEXP operator."""
-    return re.search(pattern, value or "", flags=re.IGNORECASE) is not None
+    normalized_value = _remove_diacritics(value or "")
+    return re.search(pattern, normalized_value, flags=re.IGNORECASE) is not None
 
 
 class AcceleratedSQLiteWrapper:
@@ -410,11 +419,12 @@ class AcceleratedSQLiteWrapper:
             limit = 10
         limit = max(1, min(limit, MAX_QUERY_LIMIT))
 
-        if re.fullmatch(r"[^\W_]+", query):
+        normalized_query = _remove_diacritics(query)
+        if re.fullmatch(r"[^\W_]+", normalized_query):
             # Match simple words at token boundaries, like FTS5. Underscores
             # separate tokens rather than acting as token characters.
             match_clause = "task_description REGEXP ? OR metadata REGEXP ?"
-            search_pattern = rf"(?<![^\W_]){re.escape(query)}(?![^\W_])"
+            search_pattern = rf"(?<![^\W_]){re.escape(normalized_query)}(?![^\W_])"
         else:
             # Preserve literal substring matching for other queries: escape
             # LIKE wildcards so "50%" or "user_id" are not treated as patterns.
