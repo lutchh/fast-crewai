@@ -26,12 +26,9 @@ def pytest_configure(config):
 @pytest.fixture(scope="session")
 def rust_available():
     """Check if Rust acceleration is available."""
-    try:
-        from fast_crewai import is_rust_available
+    from fast_crewai import is_rust_available
 
-        return is_rust_available()
-    except ImportError:
-        return False
+    return is_rust_available()
 
 
 @pytest.fixture(scope="session")
@@ -150,13 +147,12 @@ def pytest_runtest_setup(item):
     """Setup for individual test runs."""
     # Skip tests that require Rust if it's not available
     if item.get_closest_marker("rust_required"):
-        try:
-            from fast_crewai import is_rust_available
+        # Import outside any try: if the helper goes missing, fail loudly
+        # instead of skipping every Rust-path test.
+        from fast_crewai import is_rust_available
 
-            if not is_rust_available():
-                pytest.skip("Rust acceleration not available")
-        except ImportError:
-            pytest.skip("fast_crewai package not available")
+        if not is_rust_available():
+            pytest.skip("Rust acceleration not available")
 
     # Skip integration tests if CrewAI is not available
     if item.get_closest_marker("integration"):

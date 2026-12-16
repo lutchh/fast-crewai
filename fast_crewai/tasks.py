@@ -310,14 +310,15 @@ class AcceleratedTaskExecutor:
             List of task IDs in execution order
 
         Raises:
-            ValueError: If circular dependency detected
+            ValueError: If a dependency was never registered, or if there is
+                a circular dependency
         """
         if self._use_rust:
             try:
                 return self._executor.get_execution_order()
+            except ValueError:
+                raise
             except Exception as e:
-                if "Circular dependency" in str(e):
-                    raise ValueError("Circular dependency detected in tasks")
                 _logger.debug("Rust get_execution_order failed, using Python fallback: %s", e)
                 self._use_rust = False
                 return self._python_get_execution_order()
@@ -326,6 +327,11 @@ class AcceleratedTaskExecutor:
 
     def _python_get_execution_order(self) -> list:
         """Python implementation of topological sort."""
+        for task in self._tasks.values():
+            for dep_id in task["dependencies"]:
+                if dep_id not in self._tasks:
+                    raise ValueError(f"Dependency task '{dep_id}' not found")
+
         # Kahn's algorithm
         in_degree = {task_id: 0 for task_id in self._tasks}
         adj_list = {task_id: [] for task_id in self._tasks}

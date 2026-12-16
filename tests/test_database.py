@@ -87,3 +87,69 @@ def test_get_all_memories_returns_int_ids(tmp_path, use_rust):
 
     assert len(results) == 2
     assert all(type(row["id"]) is int for row in results), results
+
+
+# FTS5 must treat the user's text literally. The native path sets "rank" from
+# bm25() (non-zero) and the LIKE fallback sets it to 0.0, so a non-zero rank
+# shows the FTS5 search ran.
+_native_only = pytest.mark.skipif(not _RUST_AVAILABLE, reason="native extension not built")
+
+
+def _native_db(tmp_path):
+    db = AcceleratedSQLiteWrapper(str(tmp_path / "fts.db"), use_rust=True)
+    db.save_memory("What's next for the user-id migration?", {}, "2026-01-01T00:00:00", 1.0)
+    db.save_memory('Ship the "beta" build to staging', {}, "2026-01-02T00:00:00", 1.0)
+    db.save_memory(
+        "Ratio a:b is fine AND stable, NOT flaky OR slow", {}, "2026-01-03T00:00:00", 1.0
+    )
+    db.save_memory("Deploy the billing service", {}, "2026-01-04T00:00:00", 1.0)
+    db.save_memory("Billing reports are late", {}, "2026-01-05T00:00:00", 1.0)
+    return db
+
+
+@_native_only
+@pytest.mark.parametrize(
+    "query, expected",
+    [
+        ("what's next?", "What's next for the user-id migration?"),
+        ("user-id", "What's next for the user-id migration?"),
+        ('"beta', 'Ship the "beta" build to staging'),
+        ("a:b", "Ratio a:b is fine AND stable, NOT flaky OR slow"),
+        ("stable AND", "Ratio a:b is fine AND stable, NOT flaky OR slow"),
+        ("NOT flaky", "Ratio a:b is fine AND stable, NOT flaky OR slow"),
+        ("flaky OR", "Ratio a:b is fine AND stable, NOT flaky OR slow"),
+    ],
+    # Explicit ids: conftest.py marks and deselects tests whose id contains
+    # words such as "slow".
+    ids=["apostrophe", "hyphen", "double-quote", "colon", "and", "not", "or"],
+)
+def test_fts_search_handles_punctuation_and_operators(tmp_path, query, expected):
+    db = _native_db(tmp_path)
+
+    results = db.search_memories_fts(query)
+
+    assert [row["task_description"] for row in results] == [expected]
+    assert results[0]["rank"] != 0.0, "fell back to the LIKE search"
+
+
+@_native_only
+def test_fts_search_plain_multi_word_query_requires_every_word(tmp_path):
+    db = _native_db(tmp_path)
+
+    results = db.search_memories_fts("billing service")
+
+    assert [row["task_description"] for row in results] == ["Deploy the billing service"]
+    assert results[0]["rank"] != 0.0
+
+
+@_native_only
+def test_fts_search_single_word_matches_all_rows_with_it(tmp_path):
+    db = _native_db(tmp_path)
+
+    results = db.search_memories_fts("billing")
+
+    assert sorted(row["task_description"] for row in results) == [
+        "Billing reports are late",
+        "Deploy the billing service",
+    ]
+    assert all(row["rank"] != 0.0 for row in results)
