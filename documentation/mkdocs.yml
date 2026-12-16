@@ -78,6 +78,8 @@ nav:
       - Installation: getting-started/installation.md
       - Quick Start: getting-started/quickstart.md
       - How It Works: getting-started/how-it-works.md
+      - Supported Versions: https://github.com/neul-labs/fast-crewai/blob/main/SUPPORT.md
+      - Changelog: https://github.com/neul-labs/fast-crewai/blob/main/CHANGELOG.md
   - User Guide:
       - Configuration: user-guide/configuration.md
       - Memory Acceleration: user-guide/memory.md

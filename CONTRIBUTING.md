@@ -18,9 +18,13 @@ If you have a fix or workaround, mention it — even partial information helps.
 1. **Fork** the repository and create a feature branch from `main`.
 2. **Make focused changes**: keep each PR scoped to one logical change.
 3. **Add tests** for new behavior or bug fixes when there's a reasonable place to put them.
-4. **Run existing tests** locally and ensure they pass.
-5. **Write a clear commit message** that explains *why* the change is needed, not just *what* changed.
-6. **Open a PR** with a description that covers motivation, approach, and any tradeoffs.
+4. **Update the changelog**: add user-facing changes under `Unreleased` in
+   [CHANGELOG.md](CHANGELOG.md), using the existing Keep a Changelog categories.
+   Internal-only changes do not need an entry. Follow [SUPPORT.md](SUPPORT.md) for
+   deprecations and supported-version changes.
+5. **Run existing tests** locally and ensure they pass.
+6. **Write a clear commit message** that explains *why* the change is needed, not just *what* changed.
+7. **Open a PR** with a description that covers motivation, approach, and any tradeoffs.
 
 Smaller, well-described PRs are merged faster than large multi-purpose ones.
 

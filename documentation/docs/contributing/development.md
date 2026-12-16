@@ -6,7 +6,7 @@ Guide for setting up a development environment to contribute to Fast-CrewAI.
 
 ### Required
 
-1. **Python 3.10+**
+1. **Python 3.11+**
     ```bash
     python3 --version
     ```

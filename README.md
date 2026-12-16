@@ -201,17 +201,16 @@ For complete documentation, visit the [docs/](docs/) directory.
 
 ### Python Version Support
 
-| Python Version | Status | Notes |
-|----------------|--------|-------|
-| Python 3.10 | ✅ Supported | Fully tested |
-| Python 3.11 | ✅ Supported | Fully tested |
-| Python 3.12 | ✅ Supported | Fully tested |
-| Python 3.13 | ✅ Supported | Fully tested |
-| Python 3.9 | ⚠️ Limited | May work but not tested in CI |
+| Python Version | Status |
+|----------------|--------|
+| Python 3.11, 3.12, 3.13 | Supported by Fast-CrewAI 0.1.5 and later |
+| Python 3.10 and earlier | Not supported by Fast-CrewAI 0.1.5 and later |
+
+See [SUPPORT.md](SUPPORT.md) for the complete CrewAI/Python support matrix, 0.x versioning rules, Python end-of-life policy, and deprecation notice period.
 
 ### Dependencies
 
-- **CrewAI**: Tested with 1.7.2 (January 2026); CrewAI 1.10+ is not yet supported by the shim ([#2](https://github.com/neul-labs/fast-crewai/issues/2), [#4](https://github.com/neul-labs/fast-crewai/issues/4))
+- **CrewAI**: `>=0.5.0,<1.10.0`; last passing compatibility run used 1.7.2 (January 2026). CrewAI 1.10+ is not yet supported by the shim ([#2](https://github.com/neul-labs/fast-crewai/issues/2), [#4](https://github.com/neul-labs/fast-crewai/issues/4))
 - **Rust toolchain**: Optional, for native extensions (provides maximum performance)
   - PyO3 0.23+ is used for Python-Rust bindings
   - Falls back to pure Python if Rust extensions aren't available
@@ -240,6 +239,8 @@ MIT License - see [LICENSE](LICENSE) file for details.
 
 ## 🔧 Support
 
+- **Supported versions**: [CrewAI/Python support and deprecation policy](SUPPORT.md)
+- **Release notes**: [CHANGELOG.md](CHANGELOG.md)
 - **Issues**: [GitHub Issues](https://github.com/neul-labs/fast-crewai/issues)
 - **Discussions**: [GitHub Discussions](https://github.com/neul-labs/fast-crewai/discussions)
 

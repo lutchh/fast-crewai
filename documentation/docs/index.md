@@ -87,10 +87,10 @@ result = crew.kickoff()  # Now accelerated with Rust!
 
 | Python Version | Status |
 |----------------|--------|
-| Python 3.10 | :white_check_mark: Fully tested |
-| Python 3.11 | :white_check_mark: Fully tested |
-| Python 3.12 | :white_check_mark: Fully tested |
-| Python 3.13 | :white_check_mark: Fully tested |
+| Python 3.11, 3.12, 3.13 | Supported by Fast-CrewAI 0.1.5 and later |
+| Python 3.10 and earlier | Not supported by Fast-CrewAI 0.1.5 and later |
+
+See the [supported-versions policy](https://github.com/neul-labs/fast-crewai/blob/main/SUPPORT.md) for CrewAI ranges, Python end-of-life, and deprecation notices.
 
 ## Next Steps
 

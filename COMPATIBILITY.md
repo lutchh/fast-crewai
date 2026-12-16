@@ -1,5 +1,9 @@
 # Fast-CrewAI Compatibility Report
 
+> This is a point-in-time test report, not a support policy. See
+> [SUPPORT.md](SUPPORT.md) for supported CrewAI and Python versions and the
+> deprecation policy.
+>
 > Generated: 2026-01-07 09:03:33 UTC
 
 ## Summary

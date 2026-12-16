@@ -40,7 +40,7 @@ If you want to contribute or build from source:
 
 ### Prerequisites
 
-1. **Python 3.10+**
+1. **Python 3.11+** (see the [supported-versions policy](https://github.com/neul-labs/fast-crewai/blob/main/SUPPORT.md))
 2. **Rust toolchain** (for building the Rust extension)
 
     ```bash
