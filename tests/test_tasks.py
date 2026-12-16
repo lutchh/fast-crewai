@@ -218,3 +218,54 @@ class TestTaskEdgeCases:
 
 if __name__ == "__main__":
     pytest.main([__file__])
+
+
+def _rust_path_available():
+    from fast_crewai import tasks
+
+    return tasks._RUST_AVAILABLE
+
+
+@pytest.mark.parametrize(
+    "use_rust",
+    [
+        False,
+        pytest.param(
+            True,
+            marks=pytest.mark.skipif(not _rust_path_available(), reason="Rust extension not built"),
+        ),
+    ],
+    ids=["python", "rust"],
+)
+class TestExecutionOrder:
+    """get_execution_order on both the Python and the Rust path."""
+
+    def _executor(self, use_rust):
+        from fast_crewai import AcceleratedTaskExecutor
+
+        executor = AcceleratedTaskExecutor(use_rust=use_rust)
+        assert executor._use_rust is use_rust
+        return executor
+
+    def test_dependencies_come_first(self, use_rust):
+        executor = self._executor(use_rust)
+        executor.register_task("c", ["b"])
+        executor.register_task("b", ["a"])
+        executor.register_task("a", [])
+        assert executor.get_execution_order() == ["a", "b", "c"]
+
+    def test_missing_dependency_is_named(self, use_rust):
+        executor = self._executor(use_rust)
+        executor.register_task("b", ["a"])
+        with pytest.raises(ValueError, match="Dependency task 'a' not found"):
+            executor.get_execution_order()
+        # The error comes from the path under test, not from a fallback.
+        assert executor._use_rust is use_rust
+
+    def test_real_cycle_is_still_reported(self, use_rust):
+        executor = self._executor(use_rust)
+        executor.register_task("a", ["b"])
+        executor.register_task("b", ["a"])
+        with pytest.raises(ValueError, match="Circular dependency detected in tasks"):
+            executor.get_execution_order()
+        assert executor._use_rust is use_rust

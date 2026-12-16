@@ -757,6 +757,19 @@ impl RustTaskExecutor {
             PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(format!("Lock error: {}", e))
         })?;
 
+        // A dependency that was never registered is not a cycle: report it
+        // the same way can_execute does.
+        for task in tasks.values() {
+            for dep_id in &task.dependencies {
+                if !tasks.contains_key(dep_id) {
+                    return Err(PyErr::new::<pyo3::exceptions::PyValueError, _>(format!(
+                        "Dependency task '{}' not found",
+                        dep_id
+                    )));
+                }
+            }
+        }
+
         // Kahn's algorithm for topological sort
         let mut in_degree: HashMap<String, usize> = HashMap::new();
         let mut adj_list: HashMap<String, Vec<String>> = HashMap::new();
