@@ -15,6 +15,11 @@ See the [supported-versions policy](SUPPORT.md) for the meaning of releases befo
   CrewAI and Python support, and deprecation notices ([#32](https://github.com/neul-labs/fast-crewai/issues/32)).
 - Add an expanded MkDocs documentation site, contribution and security guides,
   a PyPI badge, and automated GitHub Release creation for tag pushes.
+- Add `is_rust_available()` to report whether the native Rust extension is
+  active and stop silently skipping Rust-path tests ([#18](https://github.com/neul-labs/fast-crewai/pull/18)).
+- Add Hypothesis property-based parity tests for Rust and Python memory search,
+  memory listing, message serialization, and serializer output
+  ([#26](https://github.com/neul-labs/fast-crewai/pull/26)).
 
 ### Changed
 
@@ -26,6 +31,15 @@ See the [supported-versions policy](SUPPORT.md) for the meaning of releases befo
 
 - Treat SQL `LIKE` wildcards literally in Python memory search ([#13](https://github.com/neul-labs/fast-crewai/pull/13)).
 - Return memory IDs as integers on the Rust path as well as the Python path ([#15](https://github.com/neul-labs/fast-crewai/pull/15)).
+- Quote search terms before passing them to FTS5 `MATCH`, so punctuation and
+  operator-like words do not cause syntax errors or change query meaning
+  ([#16](https://github.com/neul-labs/fast-crewai/pull/16)).
+- Report a missing task dependency by name instead of as a circular dependency
+  in `get_execution_order()` ([#22](https://github.com/neul-labs/fast-crewai/pull/22)).
+- Match whole tokens for simple-word queries in Python memory search, aligning
+  it with the Rust FTS5 path ([#28](https://github.com/neul-labs/fast-crewai/pull/28)).
+- Fold diacritics in simple-word Python memory searches to match FTS5
+  `unicode61` behavior ([#29](https://github.com/neul-labs/fast-crewai/pull/29)).
 - Restrict CrewAI to `>=0.5.0,<1.10.0` so installation does not select a release
   whose memory APIs the shim does not support ([#2](https://github.com/neul-labs/fast-crewai/issues/2)).
 
